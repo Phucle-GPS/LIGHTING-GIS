@@ -101,3 +101,13 @@ Trong app (đăng nhập quản trị → mục *Quản lý tài khoản*) hoặ
 - Tự nhận hệ WGS84 hay VN2000 (TP.HCM, KTT 105°45'), tự nhận cột Tên / Vĩ độ / Kinh độ / X / Y / Tủ / Loại đèn; có thể chọn tay hệ tọa độ, tủ gán, loại trụ, loại đèn. Xem trước dấu + cam trên bản đồ rồi mới thêm; bỏ qua điểm trùng trụ có sẵn; Ctrl+Z hoàn tác cả lần nhập.
 - Máy chủ (Code.gs) kiểm tra lại: tài khoản chưa được tick không lưu được trụ nhập từ file, dù có sửa app.
 - Cập nhật Code.gs: Apps Script → dán đè Code.gs → Triển khai → Quản lý triển khai → Chỉnh sửa → Phiên bản mới → Triển khai (link /exec giữ nguyên). Sheet TaiKhoan tự thêm cột L "Nhập tọa độ" (Có/Không).
+
+## Nút Bật tất cả / Tắt tất cả
+- Luôn hiện ngay dưới ô Tìm tủ (không cần mở danh sách tủ). Ở thẻ "Tất cả" bật/tắt mọi tủ; ở thẻ quận thì bật/tắt tủ của quận đó, kèm nút "Chỉ hiện quận này". Bấm lại thẻ quận để mở/đóng danh sách tủ.
+
+## Nhập tọa độ → tự vẽ thành bản vẽ (nhận dạng dữ liệu)
+- Tự nhận dạng cột: Tên trụ, Mã trụ, Vĩ độ/Kinh độ, X/Y (VN2000, kể cả cột "VN2000X/Y"), Tủ điều khiển, Tuyến/nhánh, Thứ tự (STT), Loại trụ, Loại đèn, Công suất, Số đèn, Loại cáp, Ghi chú. Mở "Cột đã nhận dạng – bấm để chỉnh" để đổi tay cột nào là gì.
+- Nhận dạng giá trị: loại trụ (STK/thép/kẽm/kim loại → Trụ STK; bê tông/BTLT/điện lực → BTLT; trang trí/gang/nhôm → trang trí; TTC/treo cáp; không trụ/gắn tường), loại đèn (LED, HPS/Sodium/cao áp, MH/Metal Halide, trang trí, không đèn – đọc cả từ cột công suất như "HPS 150W"), số đèn (cột số đèn, hoặc chữ "(2Đ)", "2 đèn", "cần đôi"; nhiều dòng cùng mã trụ/tên trụ được gộp thành 1 trụ nhiều đèn), loại cáp (ngầm/CXV/DSTA → ngầm; nổi/treo/ABC → nổi). Dòng là tủ điều khiển được bỏ qua. Áp dụng cả cho thuộc tính trong KML/GeoJSON, tên block DXF và chữ dán.
+- Gán tủ theo cột Tủ (khớp tên tủ có sẵn), không có/không khớp thì tủ gần nhất, hoặc chọn 1 tủ cho tất cả.
+- Nối cáp: theo từng tủ + tuyến, theo thứ tự STT (không có STT thì nối điểm gần nhất kế tiếp), bỏ đoạn dài hơn giới hạn (mặc định 80 m); điểm đầu tuyến nối vào trụ có sẵn gần nhất của tủ → bản vẽ nối tiếp vào mạng tủ đã có. Điểm trùng trụ có sẵn (< 1 m) dùng lại trụ đó.
+- Xem trước trên bản đồ (+ cam: trụ mới, vòng cam: trụ dùng lại, nét đứt: cáp dự kiến) và bảng tóm tắt trước khi bấm "Vẽ … vào bản đồ"; Ctrl+Z hoàn tác cả lần nhập.
