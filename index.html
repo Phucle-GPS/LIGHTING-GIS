@@ -311,7 +311,7 @@ details.fold[open]>summary{border-bottom:1px solid var(--line);border-radius:12p
    <div id="ltImpOut" class="ltimp" hidden></div></div></details>
   <details class="sec fold" data-k="taikhoan" id="accSec" hidden><summary><h2>Quản lý tài khoản</h2><span class="fhint">Chỉ chủ app</span></summary><div class="foldin" id="accAdmin"></div></details>
   <div class="sec"><h2>Xuất dữ liệu</h2>
-   <div class="row"><button class="btn pri" id="exSheet" disabled>Bản vẽ khung – tủ đang chọn</button><button class="btn" id="exSheets" disabled>Xuất hàng loạt – tách từng tủ (.zip)</button><button class="btn" id="exDxf" disabled>DXF tổng (.zip)</button><button class="btn" id="exCsv" disabled>Bảng cáp (.csv)</button><button class="btn" id="exPole" disabled>Bảng tọa độ trụ (.csv)</button></div>
+   <div class="row"><button class="btn pri" id="exSheet" disabled>Bản vẽ khung – tủ đang chọn</button><button class="btn" id="exSheets" disabled>Xuất hàng loạt – tách từng tủ (.zip)</button><button class="btn" id="exDxf" disabled>DXF tổng (.zip)</button><label class="chk" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;margin-left:4px" title="Kèm đường, tim đường, sông rạch, ranh phường, tên đường quanh các tủ được tick"><input type="checkbox" id="exBase" checked> kèm nền</label><button class="btn" id="exCsv" disabled>Bảng cáp (.csv)</button><button class="btn" id="exPole" disabled>Bảng tọa độ trụ (.csv)</button></div>
    <div class="row" id="exIO" hidden style="margin-top:6px"><button class="btn" id="exEd">Xuất chỉnh sửa (.json)</button><label class="btn" style="display:inline-flex;align-items:center">Nhập chỉnh sửa<input type="file" id="imEd" accept=".json" hidden></label></div>
    <p class="note" id="exNote">Bản vẽ khung tỉ lệ 1/1000 theo khung mẫu. Xuất hàng loạt: tự tách mỗi tủ 1 file DXF, nén chung 1 file .zip (chọn tủ đang bật, cả quận hoặc tất cả).</p></div>
  </div>
@@ -954,7 +954,7 @@ function buildDxf(){const out=[];const w=(c,v)=>out.push(String(c),String(v));co
  w(0,'SECTION');w(2,'TABLES');vportTab(w,...ex);w(0,'TABLE');w(2,'LTYPE');w(70,2);
  w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,0.0);
  w(0,'LTYPE');w(2,'DASHED2');w(70,0);w(3,'Dashed (.5x) _ _ _ _');w(72,65);w(73,2);w(40,3.75);w(49,2.5);w(49,-1.25);w(0,'ENDTAB');
- w(0,'TABLE');w(2,'LAYER');w(70,lay.length+2);w(0,'LAYER');w(2,'0');w(70,0);w(62,7);w(6,'CONTINUOUS');w(0,'LAYER');w(2,'TTC');w(70,0);w(62,3);w(6,'CONTINUOUS');
+ if(BASE&&tl.length)lay.push(['HTGT_LINE',8,'CONTINUOUS'],['HT_GT_TIM',1,'DASHED2'],['SONG_RACH',5,'CONTINUOUS'],['RANH_PHUONG_MOI',6,'DASHED2'],['TEN_DUONG',7,'CONTINUOUS']);w(0,'TABLE');w(2,'LAYER');w(70,lay.length+2);w(0,'LAYER');w(2,'0');w(70,0);w(62,7);w(6,'CONTINUOUS');w(0,'LAYER');w(2,'TTC');w(70,0);w(62,3);w(6,'CONTINUOUS');
  for(const[n,c,l]of lay){w(0,'LAYER');w(2,n);w(70,0);w(62,c);w(6,l)}w(0,'ENDTAB');w(0,'TABLE');w(2,'STYLE');w(70,1);w(0,'STYLE');w(2,'STANDARD');w(70,0);w(40,0);w(41,1);w(50,0);w(71,0);w(42,2.5);w(3,'arial.ttf');w(4,'');w(0,'ENDTAB');w(0,'ENDSEC');
  w(0,'SECTION');w(2,'BLOCKS');
  for(const[n,Sy]of Object.entries(SYMR)){w(0,'BLOCK');w(8,0);w(2,BN(n));w(70,0);w(10,(Sy.ax||0).toFixed(4));w(20,(Sy.ay||0).toFixed(4));w(30,0);w(3,BN(n));
@@ -965,6 +965,12 @@ function buildDxf(){const out=[];const w=(c,v)=>out.push(String(c),String(v));co
  w(0,'SECTION');w(2,'ENTITIES');const X=x=>(x+D.X0).toFixed(3),Y=y=>(y+D.Y0).toFixed(3);
  const ins=(blk,layer,x,y,a)=>{const Sy=SYMR[blk],c=Math.cos(a),s=Math.sin(a);const ix=x,iy=y;
   w(0,'INSERT');w(8,layer);w(2,BN(blk));w(10,X(ix));w(20,Y(iy));w(30,0);if(a)w(50,(((a*180/Math.PI)%360)+360)%360)};
+ // nền bản đồ quanh các tủ được tick (đường, tim đường, sông rạch, ranh phường, tên đường) – hành lang 40 m quanh trụ/cáp
+ if(BASE&&tl.length&&$('exBase')?.checked!==false){const CR=corridor(tl,40);const simp=xs=>{const o=[xs[0],xs[1]];for(let q=2;q+1<xs.length;q+=2){const n=o.length;if(q+3<xs.length){const ax=o[n-2],ay=o[n-1],bx=xs[q],by=xs[q+1],cx=xs[q+2],cy=xs[q+3];const cr=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax),L=Math.hypot(cx-ax,cy-ay)||1;if(Math.abs(cr)/L<0.02)continue}o.push(xs[q],xs[q+1])}return o};
+  for(const[kind,lyr]of[['edge','HTGT_LINE'],['tim','HT_GT_TIM'],['river','SONG_RACH'],['ward','RANH_PHUONG_MOI']])BASE[kind].forEach((o,oi)=>{const bv=typeof bgo==='function'?bgo(kind,oi):null;if(bv&&bv.hide)return;const b=o.b;if(b[2]<CR.bb[0]||b[0]>CR.bb[2]||b[3]<CR.bb[1]||b[1]>CR.bb[3])return;
+   for(const ys of CR.cut(o.p,kind==='ward'?CR.D*0.6:CR.D)){const q=simp(ys);w(0,'POLYLINE');w(8,lyr);w(66,1);w(10,0);w(20,0);w(30,0);w(70,0);for(let m=0;m<q.length;m+=2){w(0,'VERTEX');w(8,lyr);w(10,X(q[m]));w(20,Y(q[m+1]));w(30,0)}w(0,'SEQEND');w(8,lyr)}});
+  const DP=[];for(const tx of BASE.text){const tv=typeof bgo==='function'?bgo('text',tx.ix):null;if(tv&&tv.hide)continue;if(!CR.near(tx.x,tx.y,CR.D+6))continue;const hh=Math.max(2.5,tx.h),ww=tx.s.length*hh*0.62,c_=Math.abs(Math.cos(tx.r)),s_=Math.abs(Math.sin(tx.r)),bw=(ww*c_+hh*s_)/2,bh=(ww*s_+hh*c_)/2;if(DP.some(q=>Math.abs(q[0]-tx.x)<q[2]+bw&&Math.abs(q[1]-tx.y)<q[3]+bh))continue;DP.push([tx.x,tx.y,bw,bh]);
+   let a=((tx.r*180/Math.PI)%360+360)%360;if(a>90&&a<=270)a-=180;w(0,'TEXT');w(8,'TEN_DUONG');w(10,X(tx.x));w(20,Y(tx.y));w(30,0);w(40,hh.toFixed(2));w(1,dxfStr(tx.s));w(50,a.toFixed(2));w(72,1);w(11,X(tx.x));w(21,Y(tx.y));w(31,0);w(73,2)}}
  for(let i=0;i<N;i++){const t=PT[i];if(!pv(i))continue;const b=names[t];if(!b)continue;const pb=PBLK[PK[i]];const a0=angOf(i);
   if(!pb){w(0,'CIRCLE');w(8,b+'_TRU');w(10,X(PX[i]));w(20,Y(PY[i]));w(30,0);w(40,0.5)}
   emitPoleLamp(i,(blk,lay,x,y,a)=>ins(blk,lay,x,y,a),b+(ISCAB(PK[i])?'_TU':'_TRU'),b+'_DEN',1,a0,pb);
@@ -991,8 +997,8 @@ function clipSeg(x0,y0,x1,y1,r){let t0=0,t1=1;const dx=x1-x0,dy=y1-y0;const p=[-
 function clipPoly(p,r,out){let cur=null;for(let q=0;q+3<p.length;q+=2){const c=clipSeg(p[q],p[q+1],p[q+2],p[q+3],r);if(!c){if(cur){out.push(cur);cur=null}continue}
  if(!cur||!c[4]){if(cur)out.push(cur);cur=[c[0],c[1]]}cur.push(c[2],c[3]);if(!c[5]){out.push(cur);cur=null}}if(cur)out.push(cur)}
 // hành lang tuyến: chỉ giữ nền (mép đường, tim đường, sông, ranh phường) và tên đường/hẻm trong phạm vi D m quanh cáp + trụ của tủ
-function corridor(t,D=28){const segs=[];for(const s of S){if(s.tu!==t||sdel(s)||s.f===2)continue;segs.push([PX[s.a],PY[s.a],PX[s.b],PY[s.b]])}
- for(let i=0;i<N;i++)if(PT[i]===t&&!DEL[i])segs.push([PX[i],PY[i],PX[i],PY[i]]);const cb=cabOf(t);if(cb)segs.push([cb[0],cb[1],cb[0],cb[1]]);
+function corridor(t,D=28){const TS=new Set(Array.isArray(t)?t:[t]);const segs=[];for(const s of S){if(!TS.has(s.tu)||sdel(s)||s.f===2)continue;segs.push([PX[s.a],PY[s.a],PX[s.b],PY[s.b]])}
+ for(let i=0;i<N;i++)if(TS.has(PT[i])&&!DEL[i])segs.push([PX[i],PY[i],PX[i],PY[i]]);for(const t1 of TS){const cb=cabOf(t1);if(cb)segs.push([cb[0],cb[1],cb[0],cb[1]])}
  const G=new Map(),CS=50;const bb=[1e9,1e9,-1e9,-1e9];
  segs.forEach((g,k)=>{const x0=Math.min(g[0],g[2])-D,x1=Math.max(g[0],g[2])+D,y0=Math.min(g[1],g[3])-D,y1=Math.max(g[1],g[3])+D;bb[0]=Math.min(bb[0],x0);bb[1]=Math.min(bb[1],y0);bb[2]=Math.max(bb[2],x1);bb[3]=Math.max(bb[3],y1);
   for(let a=Math.floor(x0/CS);a<=Math.floor(x1/CS);a++)for(let b=Math.floor(y0/CS);b<=Math.floor(y1/CS);b++){const key=a+','+b;if(!G.has(key))G.set(key,[]);G.get(key).push(k)}});
@@ -1210,7 +1216,7 @@ function zip(name,str){const data=new TextEncoder().encode(str),nm=new TextEncod
  if(!dl){$('exNote').textContent+=' (Tải file không khả dụng ở chế độ xem này.)';return}
  for(const b of['exDxf','exCsv','exPole'])$(b).disabled=false;
  const go=async(fn,data)=>{try{return await dl.save({filename:fn,data})}catch(e){if(e&&e.code!=='declined')$('exNote').textContent='Không tải được file: '+(e.message||e.code)}};window.__dlGo=go;
- $('exDxf').onclick=()=>go('LightingGIS_BinhThanh.zip',zip('LightingGIS_BinhThanh.dxf',buildDxf()));
+ $('exDxf').onclick=()=>{const tl=[...Array(nT).keys()].filter(t=>vis[t]);if(!tl.length){$('exNote').textContent='Chưa tick tủ nào – tick các tủ cần xuất (hoặc bấm Bật tất cả) rồi bấm DXF tổng.';return}if(!BASE&&$('exBase')?.checked){$('exNote').textContent='Chờ bản đồ nền tải xong rồi xuất lại.';return}const nm=tl.length===1?unacc(D.tu[tl[0]]).replace(/[^A-Za-z0-9]+/g,'_'):`${tl.length}_tu`;go(`LightingGIS_DXF_tong_${nm}.zip`,zip(`LightingGIS_DXF_tong_${nm}.dxf`,buildDxf()));$('exNote').textContent=`Đã xuất DXF tổng ${tl.length} tủ đang tick${$('exBase')?.checked!==false&&BASE?' kèm nền bản đồ quanh các tủ (lớp HTGT_LINE, HT_GT_TIM, SONG_RACH, RANH_PHUONG_MOI, TEN_DUONG)':''}.`};
  $('exCsv').onclick=()=>go('Bang_cap_LightingGIS.csv',buildCsv());
  $('exPole').onclick=()=>go('Bang_toa_do_tru_LightingGIS.csv',buildPoles());
  const curTu=()=>selT>=0?selT:selP>=0?PT[selP]:selS>=0?S[selS].tu:-1;
@@ -2962,7 +2968,7 @@ window.__T={setTool,toolClick,sx,sy,get N(){return N},P:()=>P,PX:()=>PX,PY:()=>P
 })();
 </script>
 <script>
-(function(){const V='1795411952';
+(function(){const V='1795769932';
  async function raw(n){let r=null;try{r=await fetch(n+'.gz?v='+V)}catch(e){}
   if(r&&r.ok){const u=new Uint8Array(await r.arrayBuffer());if(u[0]===0x1f&&u[1]===0x8b){if(!('DecompressionStream' in window))throw new Error('nogz');return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return new TextDecoder().decode(u)}
   throw new Error('miss '+n)}

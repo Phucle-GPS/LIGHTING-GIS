@@ -111,3 +111,8 @@ Trong app (đăng nhập quản trị → mục *Quản lý tài khoản*) hoặ
 - Gán tủ theo cột Tủ (khớp tên tủ có sẵn), không có/không khớp thì tủ gần nhất, hoặc chọn 1 tủ cho tất cả.
 - Nối cáp: theo từng tủ + tuyến, theo thứ tự STT (không có STT thì nối điểm gần nhất kế tiếp), bỏ đoạn dài hơn giới hạn (mặc định 80 m); điểm đầu tuyến nối vào trụ có sẵn gần nhất của tủ → bản vẽ nối tiếp vào mạng tủ đã có. Điểm trùng trụ có sẵn (< 1 m) dùng lại trụ đó.
 - Xem trước trên bản đồ (+ cam: trụ mới, vòng cam: trụ dùng lại, nét đứt: cáp dự kiến) và bảng tóm tắt trước khi bấm "Vẽ … vào bản đồ"; Ctrl+Z hoàn tác cả lần nhập.
+
+## DXF tổng (.zip) – xuất các tủ đang tick, kèm nền
+- Bấm "DXF tổng (.zip)" xuất 1 file DXF gồm trụ, đèn, tên trụ, cáp, kích thước của **các tủ đang tick** (chưa tick tủ nào thì app nhắc).
+- Ô "kèm nền" (mặc định bật): thêm nền bản đồ trong hành lang 40 m quanh trụ/cáp của các tủ đó – lớp HTGT_LINE (lề đường), HT_GT_TIM (tim đường), SONG_RACH, RANH_PHUONG_MOI, TEN_DUONG (tên đường). Bỏ tick "kèm nền" để chỉ xuất lưới chiếu sáng.
+- Tên file theo số tủ, vd LightingGIS_DXF_tong_3_tu.zip, hoặc tên tủ nếu chỉ tick 1 tủ.
