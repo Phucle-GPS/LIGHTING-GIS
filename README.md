@@ -116,3 +116,11 @@ Trong app (đăng nhập quản trị → mục *Quản lý tài khoản*) hoặ
 - Bấm "DXF tổng (.zip)" xuất 1 file DXF gồm trụ, đèn, tên trụ, cáp, kích thước của **các tủ đang tick** (chưa tick tủ nào thì app nhắc).
 - Ô "kèm nền" (mặc định bật): thêm nền bản đồ trong hành lang 40 m quanh trụ/cáp của các tủ đó – lớp HTGT_LINE (lề đường), HT_GT_TIM (tim đường), SONG_RACH, RANH_PHUONG_MOI, TEN_DUONG (tên đường). Bỏ tick "kèm nền" để chỉ xuất lưới chiếu sáng.
 - Tên file theo số tủ, vd LightingGIS_DXF_tong_3_tu.zip, hoặc tên tủ nếu chỉ tick 1 tủ.
+
+## MATCHPROP (MA) – quét vùng bằng kéo chuột
+- Gõ MA → bấm đối tượng nguồn → **nhấn giữ và kéo** để quét vùng (kéo sang phải: chọn trọn trong khung; kéo sang trái: chọn giao), thả chuột là áp thuộc tính. Vẫn dùng được bấm đơn vào từng đối tượng, hoặc bấm 2 góc cửa sổ. S: thiết lập thuộc tính quét; Enter/Esc: kết thúc.
+
+## Cáp nổi / cáp ngầm vẽ mới – đồng nhất kiểu cáp, có kích thước
+- Công cụ Cáp nổi / Cáp ngầm (thanh công cụ, mục Ký hiệu, lệnh CN / CG): bấm vào trụ → nối trụ–trụ như cũ; bấm ra ngoài trụ → vẽ tuyến cáp tự do theo nhiều điểm (bắt điểm trụ, A: đoạn cung, U: hoàn tác), Enter/Space kết thúc. Lệnh gõ trực tiếp: CAPNGAM, CAPNOI.
+- Tuyến cáp tự do nằm trên lớp CAP_NGAM / CAP_NOI, hiển thị đúng màu, nét (ngầm nét đứt, nổi nét liền), độ dày như cáp trụ–trụ và tự ghi số mét từng đoạn.
+- Xuất DXF: bản vẽ khung đưa vào lớp 02_CABLENGAM / CABLENOI + số mét lớp SO_MET; DXF tổng đưa vào lớp _CAPNGAM / _CAPNOI + _DIM của từng tủ (kèm các đối tượng vẽ tay khác của tủ).

@@ -954,7 +954,7 @@ function buildDxf(){const out=[];const w=(c,v)=>out.push(String(c),String(v));co
  w(0,'SECTION');w(2,'TABLES');vportTab(w,...ex);w(0,'TABLE');w(2,'LTYPE');w(70,2);
  w(0,'LTYPE');w(2,'CONTINUOUS');w(70,0);w(3,'Solid line');w(72,65);w(73,0);w(40,0.0);
  w(0,'LTYPE');w(2,'DASHED2');w(70,0);w(3,'Dashed (.5x) _ _ _ _');w(72,65);w(73,2);w(40,3.75);w(49,2.5);w(49,-1.25);w(0,'ENDTAB');
- if(BASE&&tl.length)lay.push(['HTGT_LINE',8,'CONTINUOUS'],['HT_GT_TIM',1,'DASHED2'],['SONG_RACH',5,'CONTINUOUS'],['RANH_PHUONG_MOI',6,'DASHED2'],['TEN_DUONG',7,'CONTINUOUS']);w(0,'TABLE');w(2,'LAYER');w(70,lay.length+2);w(0,'LAYER');w(2,'0');w(70,0);w(62,7);w(6,'CONTINUOUS');w(0,'LAYER');w(2,'TTC');w(70,0);w(62,3);w(6,'CONTINUOUS');
+ if(typeof dxfDrawLays==='function')dxfDrawLays(tl,lay);if(BASE&&tl.length)lay.push(['HTGT_LINE',8,'CONTINUOUS'],['HT_GT_TIM',1,'DASHED2'],['SONG_RACH',5,'CONTINUOUS'],['RANH_PHUONG_MOI',6,'DASHED2'],['TEN_DUONG',7,'CONTINUOUS']);w(0,'TABLE');w(2,'LAYER');w(70,lay.length+2);w(0,'LAYER');w(2,'0');w(70,0);w(62,7);w(6,'CONTINUOUS');w(0,'LAYER');w(2,'TTC');w(70,0);w(62,3);w(6,'CONTINUOUS');
  for(const[n,c,l]of lay){w(0,'LAYER');w(2,n);w(70,0);w(62,c);w(6,l)}w(0,'ENDTAB');w(0,'TABLE');w(2,'STYLE');w(70,1);w(0,'STYLE');w(2,'STANDARD');w(70,0);w(40,0);w(41,1);w(50,0);w(71,0);w(42,2.5);w(3,'arial.ttf');w(4,'');w(0,'ENDTAB');w(0,'ENDSEC');
  w(0,'SECTION');w(2,'BLOCKS');
  for(const[n,Sy]of Object.entries(SYMR)){w(0,'BLOCK');w(8,0);w(2,BN(n));w(70,0);w(10,(Sy.ax||0).toFixed(4));w(20,(Sy.ay||0).toFixed(4));w(30,0);w(3,BN(n));
@@ -979,6 +979,7 @@ function buildDxf(){const out=[];const w=(c,v)=>out.push(String(c),String(v));co
   w(0,'LINE');w(8,b+(ty?'_CAPNOI':'_CAPNGAM'));if(!ty)w(48,10);w(10,X(PX[s.a]));w(20,Y(PY[s.a]));w(30,0);w(11,X(PX[s.b]));w(21,Y(PY[s.b]));w(31,0);
   let a=Math.atan2(PY[s.b]-PY[s.a],PX[s.b]-PX[s.a])*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;const mx=(PX[s.a]+PX[s.b])/2,my=(PY[s.a]+PY[s.b])/2;
   w(0,'TEXT');w(8,b+'_DIM');w(10,X(mx));w(20,Y(my));w(30,0);w(40,1.0);w(1,fmt(slen(s))+'m');w(50,a.toFixed(2));w(72,1);w(11,X(mx));w(21,Y(my+0.6));w(31,0);w(73,0)}
+ if(typeof dxfDrawExtra==='function')dxfDrawExtra(tl,names,w,X,Y);
  w(0,'ENDSEC');w(0,'EOF');return out.join('\r\n')+'\r\n'}
 window.__buildDxf=buildDxf;
 const csv=rows=>'﻿'+rows.map(r=>r.map(c=>{c=String(c??'');return/[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')).join('\r\n');
@@ -2964,11 +2965,62 @@ setTimeout(impGate,600);
 window.__imp={IMP,impText,impSet,impCommit,canImp,impLoad,impKindOf,impLtOf,impNlOf};
 
 window.__LOC=LOC;
+// ===== Cáp vẽ tự do trên lớp CAP_NGAM / CAP_NOI: hiển thị đồng nhất với cáp ngầm/nổi (màu, nét, độ dày) + tự ghi kích thước từng đoạn
+const CABL={CAP_NGAM:0,CAP_NOI:1};
+const isCabE=e=>!!e&&(e.la in CABL)&&(e.ty==='L'||e.ty==='PL');
+function cabLayEnsure(){laEnsure('CAP_NGAM',C.ngam);laEnsure('CAP_NOI',C.noi)}
+function cabRuns(e){const p=e.p,o=[];for(let q=0;q+3<p.length;q+=2)o.push([p[q],p[q+1],p[q+2],p[q+3]]);if(e.ty==='PL'&&e.cl&&p.length>=6)o.push([p[p.length-2],p[p.length-1],p[0],p[1]]);return o}
+function cabLen(e){let L=0;for(const r of cabRuns(e))L+=Math.hypot(r[2]-r[0],r[3]-r[1]);return L}
+{const _dd=dwDrawE;dwDrawE=function(g,e,col,lw){if(!isCabE(e)||col===C.sel)return _dd(g,e,col,lw);const ty=CABL[e.la],cc=e.c||(ty?C.noi:C.ngam);
+ g.save();g.setLineDash(ty?[]:[7,4]);_dd(g,e,cc,Math.max(lw,Math.max(1.2,Math.min(3,k*0.8))));g.setLineDash([]);
+ if(opt.dim&&k>=0.9){g.font=`500 ${k>3?12:10.5}px "Be Vietnam Pro",system-ui,sans-serif`;g.textAlign='center';g.textBaseline='bottom';
+  for(const r of cabRuns(e)){const a=[sx(r[0]),sy(r[1])],b=[sx(r[2]),sy(r[3])],Lp=Math.hypot(b[0]-a[0],b[1]-a[1]);const t=fmt(Math.hypot(r[2]-r[0],r[3]-r[1]))+' m';if(Lp<g.measureText(t).width+14)continue;
+   let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);if(ang>Math.PI/2)ang-=Math.PI;if(ang<-Math.PI/2)ang+=Math.PI;g.save();g.translate((a[0]+b[0])/2,(a[1]+b[1])/2);g.rotate(ang);g.lineWidth=3;g.strokeStyle=C['txt-halo'];g.strokeText(t,0,-3);g.fillStyle=cc;g.fillText(t,0,-3);g.restore()}}
+ g.restore()}}
+// công cụ Cáp nổi / Cáp ngầm: bấm vào trụ → nối trụ–trụ như cũ; bấm ra ngoài trụ → vẽ tuyến cáp tự do (PLINE trên lớp cáp), Enter kết thúc
+function cabFree(ty,pts){cabLayEnsure();const old=CLAY;CLAY=ty?'CAP_NOI':'CAP_NGAM';const o=DCMD.PL();const f0=o.finish;
+ o.finish=function(){try{return f0&&f0.apply(this,arguments)}finally{CLAY=old;const k_=(LASTK||[]).map(dGet).filter(isCabE);if(k_.length)cmdMsg(`Đã vẽ cáp ${ty?'nổi':'ngầm'} ${fmt(k_.reduce((s,e)=>s+cabLen(e),0),1)} m (lớp ${ty?'CAP_NOI':'CAP_NGAM'}) – nhớ bấm Cập nhật`)}};
+ startCmd(o);if(DW.cur!==o){CLAY=old;return}for(const p of pts)o.click(p,sx(p[0]),sy(p[1]));
+ dwPr(`CÁP ${ty?'NỔI':'NGẦM'} · bấm các điểm tiếp theo (bắt điểm trụ), A: cung, U: hoàn tác, Enter/Space: kết thúc:`)}
+for(const[tl,ty]of[['ngam',0],['noi',1]])XT[tl]=(X,Y,wx_,wy_,hp)=>{const h=hitPole(X,Y,14);
+ if(h>=0){const f=XT[tl];delete XT[tl];try{toolClick(X,Y)}finally{XT[tl]=f}return}
+ if(!canWrite){cmdMsg('Bạn chỉ có quyền xem');return}
+ const pts=T.a!=null?[[PX[T.a],PY[T.a]],[wx_,wy_]]:[[wx_,wy_]];T={};cabFree(ty,pts)};
+Object.assign(DCMD,{CAPNGAM:()=>{cabLayEnsure();const o=DCMD.PL();const old=CLAY;CLAY='CAP_NGAM';const f0=o.finish;o.finish=function(){try{return f0&&f0.apply(this,arguments)}finally{CLAY=old}};return o},
+ CAPNOI:()=>{cabLayEnsure();const o=DCMD.PL();const old=CLAY;CLAY='CAP_NOI';const f0=o.finish;o.finish=function(){try{return f0&&f0.apply(this,arguments)}finally{CLAY=old}};return o}});
+// DXF bản vẽ khung: cáp tự do → lớp CABLENOI / 02_CABLENGAM + số mét (SO_MET), giống cáp trụ–trụ
+{const _dx=dwDxf;dwDxf=function(t,w,X,Y,txt,inR){const d=ED[t]&&ED[t].dr;if(!d)return _dx(t,w,X,Y,txt,inR);const rest={},cab=[];for(const id in d){if(isCabE(d[id]))cab.push(d[id]);else rest[id]=d[id]}
+ ED[t].dr=rest;try{_dx(t,w,X,Y,txt,inR)}finally{ED[t].dr=d}
+ for(const e of cab){if(!layOf(e.la).on)continue;const ly=CABL[e.la]?'CABLENOI':'02_CABLENGAM';
+  for(const r of cabRuns(e)){if(inR&&!inR(r[0],r[1])&&!inR(r[2],r[3]))continue;w(0,'LINE');w(8,ly);w(10,X(r[0]));w(20,Y(r[1]));w(30,0);w(11,X(r[2]));w(21,Y(r[3]));w(31,0);
+   const mx=(r[0]+r[2])/2,my=(r[1]+r[3])/2;let a=Math.atan2(r[3]-r[1],r[2]-r[0])*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;
+   if(!inR||inR(mx,my))txt('SO_MET',mx-0.9*Math.sin(a*Math.PI/180),my+0.9*Math.cos(a*Math.PI/180),1.8,a,fmt(Math.hypot(r[2]-r[0],r[3]-r[1]))+'m',1,0,'ARIAL')}}}}
+{const _lf=dwLayFor;dwLayFor=function(t){return _lf(t).filter(x=>!/^VE_CAP_NG?(AM|OI)$/.test(x[0]))}}
+// DXF tổng: thêm đối tượng vẽ tay của các tủ được tick (cáp tự do theo lớp _CAPNGAM/_CAPNOI + _DIM của tủ; còn lại theo lớp vẽ)
+function dxfDrawLays(tl,lay){const seen=new Set(lay.map(x=>x[0]));for(const t of tl)for(const x of dwLayFor(t))if(!seen.has(x[0])){seen.add(x[0]);lay.push(x)}}
+function dxfDrawExtra(tl,names,w,X,Y){const txt=(ly,x,y,h,a,s)=>{w(0,'TEXT');w(8,ly);w(10,X(x));w(20,Y(y));w(30,0);w(40,(+h).toFixed(2));w(1,dxfStr(s));if(a)w(50,(+a).toFixed(2))};
+ for(const t of tl){const d=ED[t]&&ED[t].dr;if(!d)continue;const b=names[t];const rest={};
+  for(const id in d){const e=d[id];if(!isCabE(e)){rest[id]=e;continue}if(!layOf(e.la).on)continue;const ly=b+(CABL[e.la]?'_CAPNOI':'_CAPNGAM');
+   for(const r of cabRuns(e)){w(0,'LINE');w(8,ly);if(!CABL[e.la])w(48,10);w(10,X(r[0]));w(20,Y(r[1]));w(30,0);w(11,X(r[2]));w(21,Y(r[3]));w(31,0);
+    let a=Math.atan2(r[3]-r[1],r[2]-r[0])*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;const mx=(r[0]+r[2])/2,my=(r[1]+r[3])/2;
+    w(0,'TEXT');w(8,b+'_DIM');w(10,X(mx));w(20,Y(my));w(30,0);w(40,1.0);w(1,fmt(Math.hypot(r[2]-r[0],r[3]-r[1]))+'m');w(50,a.toFixed(2));w(72,1);w(11,X(mx));w(21,Y(my+0.6));w(31,0);w(73,0)}}
+  ED[t].dr=rest;try{dwDxf(t,w,X,Y,(ly,x,y,h,a,s)=>txt(ly,x,y,h,a,s),null)}finally{ED[t].dr=d}}}
+// ===== MATCHPROP: quét vùng bằng cách nhấn-giữ-kéo (như AutoCAD), bấm đơn vẫn chọn đối tượng / 2 góc cửa sổ
+{const _ma=DCMD.MA;const mk=()=>Object.assign(_ma(),{isMA:true});Object.assign(DCMD,{MA:mk,MATCHPROP:mk,PAINTER:mk});
+ let ma=null;
+ cv.addEventListener('pointerdown',e=>{const c=DW.cur;if(tool!=='dw'||!c||!c.isMA||!c.src||e.button!==0||c.w0)return;
+  ma={X:e.offsetX,Y:e.offsetY,p:[wx(e.offsetX),wy(e.offsetY)],id:e.pointerId,mv:false};e.stopImmediatePropagation();e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}},true);
+ cv.addEventListener('pointermove',e=>{if(!ma||e.pointerId!==ma.id)return;e.stopImmediatePropagation();mouse=[e.offsetX,e.offsetY];
+  if(!ma.mv&&Math.hypot(e.offsetX-ma.X,e.offsetY-ma.Y)>6){ma.mv=true;if(DW.cur)DW.cur.w0=ma.p;dwPr('MATCHPROP · thả chuột để quét vùng (kéo sang trái = chọn giao):')}draw()},true);
+ cv.addEventListener('pointerup',e=>{if(!ma||e.pointerId!==ma.id)return;e.stopImmediatePropagation();const m=ma;ma=null;const c=DW.cur;if(!c||!c.isMA)return;
+  if(m.mv){c.w0=m.p;c.click([wx(e.offsetX),wy(e.offsetY)],e.offsetX,e.offsetY)}else{c.w0=null;c.click(m.p,m.X,m.Y)}draw()},true);
+ cv.addEventListener('pointercancel',()=>{if(ma){ma=null;if(DW.cur&&DW.cur.isMA)DW.cur.w0=null;draw()}},true)}
+
 window.__T={setTool,toolClick,sx,sy,get N(){return N},P:()=>P,PX:()=>PX,PY:()=>PY,ED:()=>ED,dirty:dirtyList};
 })();
 </script>
 <script>
-(function(){const V='1795769932';
+(function(){const V='1796251243';
  async function raw(n){let r=null;try{r=await fetch(n+'.gz?v='+V)}catch(e){}
   if(r&&r.ok){const u=new Uint8Array(await r.arrayBuffer());if(u[0]===0x1f&&u[1]===0x8b){if(!('DecompressionStream' in window))throw new Error('nogz');return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return new TextDecoder().decode(u)}
   throw new Error('miss '+n)}
