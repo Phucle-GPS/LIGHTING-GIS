@@ -124,3 +124,8 @@ Trong app (đăng nhập quản trị → mục *Quản lý tài khoản*) hoặ
 - Công cụ Cáp nổi / Cáp ngầm (thanh công cụ, mục Ký hiệu, lệnh CN / CG): bấm vào trụ → nối trụ–trụ như cũ; bấm ra ngoài trụ → vẽ tuyến cáp tự do theo nhiều điểm (bắt điểm trụ, A: đoạn cung, U: hoàn tác), Enter/Space kết thúc. Lệnh gõ trực tiếp: CAPNGAM, CAPNOI.
 - Tuyến cáp tự do nằm trên lớp CAP_NGAM / CAP_NOI, hiển thị đúng màu, nét (ngầm nét đứt, nổi nét liền), độ dày như cáp trụ–trụ và tự ghi số mét từng đoạn.
 - Xuất DXF: bản vẽ khung đưa vào lớp 02_CABLENGAM / CABLENOI + số mét lớp SO_MET; DXF tổng đưa vào lớp _CAPNGAM / _CAPNOI + _DIM của từng tủ (kèm các đối tượng vẽ tay khác của tủ).
+
+## Khóa màn hình admin bằng vân tay / khuôn mặt
+- Quản lý tài khoản → "Khóa màn hình bằng vân tay / khuôn mặt" → Bật: quét vân tay / khuôn mặt để đăng ký trên máy đang dùng (Touch ID, Face ID, Windows Hello, vân tay/khuôn mặt Android). Mỗi máy đăng ký riêng.
+- Sau khi bật: mỗi lần mở app, hoặc rời app / không thao tác quá thời gian chọn (1–60 phút, hoặc chỉ khi mở app), màn hình khóa và mờ đi – mở bằng vân tay / khuôn mặt. Quên/không quét được thì bấm "Đăng xuất" rồi đăng nhập lại bằng mã Gmail.
+- Tắt khóa phải xác thực đúng vân tay / khuôn mặt. App không lưu dữ liệu sinh trắc học – việc nhận diện do điện thoại/máy tính làm (chuẩn WebAuthn), app chỉ lưu mã khóa trên máy. Cần mở app qua https (GitHub Pages).

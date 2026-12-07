@@ -4,7 +4,12 @@
 <meta name="theme-color" content="#1f7a5a">
 <script src="config.js"></script>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<style>html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}.biolock{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,30,22,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.biolock[hidden]{display:none}.biocard{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);padding:26px 22px;max-width:360px;width:100%;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.biocard h2{margin:2px 0 0;font-size:19px}.bioic{color:var(--acc,#1f7a5a);display:flex;justify-content:center}.biocard .btn{padding:10px 12px;font-size:14px}
+body.biolocked #app,body.biolocked .side,body.biolocked .mapwrap{filter:blur(6px)}
+.biobox{margin:0 12px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}.biohd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
 </head><body>
 <title>LIGHTING GIS</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3016,11 +3021,63 @@ function dxfDrawExtra(tl,names,w,X,Y){const txt=(ly,x,y,h,a,s)=>{w(0,'TEXT');w(8
   if(m.mv){c.w0=m.p;c.click([wx(e.offsetX),wy(e.offsetY)],e.offsetX,e.offsetY)}else{c.w0=null;c.click(m.p,m.X,m.Y)}draw()},true);
  cv.addEventListener('pointercancel',()=>{if(ma){ma=null;if(DW.cur&&DW.cur.isMA)DW.cur.w0=null;draw()}},true)}
 
+// ===== KHÓA MÀN HÌNH ADMIN bằng vân tay / khuôn mặt (WebAuthn – Touch ID, Face ID, Windows Hello, cảm biến vân tay Android)
+const BIO=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('lg_bio_v1')||'null')}catch(e){}return o})();
+const bioKeep=o=>{try{if(o)localStorage.setItem('lg_bio_v1',JSON.stringify(o));else localStorage.removeItem('lg_bio_v1')}catch(e){}};
+let BIOS={on:!!BIO,cfg:BIO,locked:false,last:Date.now(),hid:0};
+const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const rnd32=()=>crypto.getRandomValues(new Uint8Array(32));
+async function bioAvail(){try{return !!(window.PublicKeyCredential&&window.isSecureContext&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+const uvOK=ad=>{const u=new Uint8Array(ad);return u.length>32&&(u[32]&0x04)!==0};
+async function bioEnroll(){const who=(ACC.me&&(ACC.me.user||ACC.me.name))||'admin';
+ const cred=await navigator.credentials.create({publicKey:{challenge:rnd32(),rp:{name:'LIGHTING GIS'},user:{id:new TextEncoder().encode('lg-admin-'+who).slice(0,64),name:'LIGHTING GIS – '+who,displayName:'Quản trị LIGHTING GIS'},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+ if(!cred)throw new Error('Không tạo được khóa');const o={id:b64u(cred.rawId),idle:(BIOS.cfg&&BIOS.cfg.idle)||5,at:new Date().toISOString(),dev:navigator.userAgent.slice(0,80)};bioKeep(o);BIOS.cfg=o;BIOS.on=true;return o}
+async function bioVerify(){const c=BIOS.cfg;if(!c)return true;
+ const a=await navigator.credentials.get({publicKey:{challenge:rnd32(),allowCredentials:[{type:'public-key',id:ub64(c.id),transports:['internal','hybrid']}],userVerification:'required',timeout:60000}});
+ if(!a||b64u(a.rawId)!==c.id)throw new Error('Không đúng khóa đã đăng ký');if(!uvOK(a.response.authenticatorData))throw new Error('Thiết bị chưa xác thực vân tay / khuôn mặt');return true}
+function bioOverlay(){let el=$('bioLock');if(el)return el;el=document.createElement('div');el.id='bioLock';el.className='biolock';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+ el.innerHTML=`<div class="biocard"><div class="bioic" aria-hidden="true"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v3"/><path d="M8.5 7.5A5 5 0 0 1 17 11v1.5c0 2.5-.6 4.6-1.6 6.3"/><path d="M7 11a5 5 0 0 1 .4-2"/><path d="M7 11v1c0 2.3-.5 4.1-1.4 5.6"/><path d="M10 11a2 2 0 0 1 4 0v1.5c0 3.2-.9 5.8-2.3 7.5"/><path d="M5 6.8A9 9 0 0 1 19.6 8"/><path d="M20.7 12.5c0 2.2-.3 4.2-.9 5.9"/></svg></div>
+  <h2>LIGHTING GIS đã khóa</h2><p class="note" id="bioWho">Tài khoản quản trị</p><button class="btn pri" id="bioGo" type="button">Mở khóa bằng vân tay / khuôn mặt</button><p class="warn" id="bioMsg"></p>
+  <button class="btn" id="bioOut" type="button">Đăng xuất (đăng nhập lại bằng mã Gmail)</button></div>`;
+ document.body.appendChild(el);$('bioGo').onclick=bioUnlock;$('bioOut').onclick=()=>{bioHide();try{$('bLogout').click();$('bLogout').click()}catch(e){}};return el}
+function bioShow(){if(!BIOS.on||!ACC.owner)return;const el=bioOverlay();BIOS.locked=true;el.hidden=false;document.body.classList.add('biolocked');$('bioMsg').textContent='';
+ $('bioWho').textContent=ACC.me&&ACC.me.name&&ACC.me.name!=='Quản trị'?'Quản trị · '+ACC.me.name:'Tài khoản quản trị (chủ app)';try{document.activeElement&&document.activeElement.blur()}catch(e){}setTimeout(()=>{if(BIOS.locked&&document.visibilityState==='visible')bioUnlock(true)},350)}
+function bioHide(){const el=$('bioLock');if(el)el.hidden=true;BIOS.locked=false;BIOS.last=Date.now();document.body.classList.remove('biolocked')}
+let bioBusy=false;
+async function bioUnlock(auto){if(bioBusy)return;bioBusy=true;const m=$('bioMsg');if(m)m.textContent='';try{await bioVerify();bioHide();cmdMsg('Đã mở khóa')}catch(e){if(m&&!(auto===true&&e&&e.name==='NotAllowedError'))m.textContent=e&&e.name==='NotAllowedError'?'Đã hủy hoặc quá thời gian – bấm nút để thử lại':'Không mở khóa được: '+(e.message||e)}finally{bioBusy=false}}
+// tự khóa: khi mở app, khi quay lại app sau thời gian chờ, khi không thao tác quá thời gian chờ
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(!BIOS.locked)BIOS.last=Date.now()},{capture:true,passive:true}));
+document.addEventListener('keydown',e=>{if(BIOS.locked&&!e.target.closest?.('#bioLock')){e.stopImmediatePropagation();e.preventDefault()}},true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')BIOS.hid=Date.now();else if(BIOS.on&&ACC.owner&&!BIOS.locked&&BIOS.hid&&Date.now()-BIOS.hid>=(BIOS.cfg.idle||5)*60000)bioShow()});
+setInterval(()=>{if(BIOS.on&&ACC.owner&&!BIOS.locked&&BIOS.cfg.idle>0&&Date.now()-BIOS.last>=BIOS.cfg.idle*60000)bioShow()},15000);
+let bioFirst=true;
+{const _a=applyAcc;applyAcc=function(){const r=_a.apply(this,arguments);if(ACC.owner){bioPanel();if(bioFirst&&BIOS.on){bioFirst=false;bioShow()}}return r}}
+{const _s=remoteSignOut;remoteSignOut=function(){bioHide();bioFirst=true;return _s.apply(this,arguments)}}
+// bảng cài đặt trong Quản lý tài khoản (chỉ chủ app)
+async function bioPanel(){const host=$('accSec');if(!host)return;let el=$('bioBox');if(!el){el=document.createElement('div');el.id='bioBox';el.className='biobox';const f=host.querySelector('.foldin');host.insertBefore(el,f)}
+ const ok=await bioAvail();const c=BIOS.cfg;
+ el.innerHTML=`<div class="biohd"><b>Khóa màn hình bằng vân tay / khuôn mặt</b><span class="tagr ${BIOS.on?'edit':'view'}">${BIOS.on?'Đang bật':'Đang tắt'}</span></div>
+ ${!ok?`<p class="note">Thiết bị/trình duyệt này chưa có vân tay hoặc khuôn mặt (Touch ID, Face ID, Windows Hello, cảm biến vân tay Android), hoặc app chưa mở qua https.</p>`:
+ BIOS.on?`<p class="note">Khi mở app${c.idle>0?` hoặc không thao tác / rời app quá ${c.idle} phút`:''}, màn hình khóa lại – mở bằng vân tay / khuôn mặt của máy này. Đăng ký lúc ${new Date(c.at).toLocaleString('vi-VN')}.</p>
+  <div class="row"><label class="fl" style="flex-direction:row;align-items:center;gap:6px">Tự khóa sau<select id="bioIdle">${[[0,'chỉ khi mở app'],[1,'1 phút'],[5,'5 phút'],[15,'15 phút'],[30,'30 phút'],[60,'60 phút']].map(([v,t])=>`<option value="${v}" ${v===c.idle?'selected':''}>${t}</option>`).join('')}</select></label></div>
+  <div class="row"><button class="btn" id="bioLockNow" type="button">Khóa ngay</button><button class="btn" id="bioTest" type="button">Thử mở khóa</button><button class="btn danger" id="bioOff" type="button">Tắt khóa</button></div>`
+ :`<p class="note">Bật để khóa app quản trị trên máy này: mỗi lần mở app hoặc rời app lâu phải quét vân tay / khuôn mặt mới dùng được. Dữ liệu sinh trắc học nằm trong máy, app không lưu.</p><div class="row"><button class="btn pri" id="bioOn" type="button">Bật khóa vân tay / khuôn mặt</button></div>`}
+ <p class="note" id="bioPMsg"></p>`;
+ const msg=t=>{const m=$('bioPMsg');if(m)m.textContent=t};
+ if($('bioOn'))$('bioOn').onclick=async()=>{try{msg('Quét vân tay / khuôn mặt để đăng ký…');await bioEnroll();msg('');bioPanel();cmdMsg('Đã bật khóa màn hình bằng vân tay / khuôn mặt')}catch(e){msg(e&&e.name==='NotAllowedError'?'Đã hủy đăng ký':'Không bật được: '+(e.message||e))}};
+ if($('bioOff'))$('bioOff').onclick=async()=>{try{msg('Xác thực để tắt khóa…');await bioVerify();bioKeep(null);BIOS.on=false;BIOS.cfg=null;bioPanel();cmdMsg('Đã tắt khóa màn hình')}catch(e){msg('Phải xác thực đúng vân tay / khuôn mặt mới tắt được')}};
+ if($('bioIdle'))$('bioIdle').onchange=e=>{BIOS.cfg.idle=+e.target.value;bioKeep(BIOS.cfg);bioPanel()};
+ if($('bioLockNow'))$('bioLockNow').onclick=()=>bioShow();
+ if($('bioTest'))$('bioTest').onclick=async()=>{try{await bioVerify();msg('Xác thực thành công ✓')}catch(e){msg('Không xác thực được: '+(e.message||e.name))}}}
+window.__bio={BIOS,bioShow,bioHide,bioPanel};
+
 window.__T={setTool,toolClick,sx,sy,get N(){return N},P:()=>P,PX:()=>PX,PY:()=>PY,ED:()=>ED,dirty:dirtyList};
 })();
 </script>
 <script>
-(function(){const V='1796251243';
+(function(){const V='1796685264';
  async function raw(n){let r=null;try{r=await fetch(n+'.gz?v='+V)}catch(e){}
   if(r&&r.ok){const u=new Uint8Array(await r.arrayBuffer());if(u[0]===0x1f&&u[1]===0x8b){if(!('DecompressionStream' in window))throw new Error('nogz');return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}return new TextDecoder().decode(u)}
   throw new Error('miss '+n)}
